@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vitalis — AI Health Companion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0a0e0d;
+      --surface: #111614;
+      --surface2: #182019;
+      --border: rgba(32, 220, 140, 0.15);
+      --accent: #20dc8c;
+      --accent2: #00b8d9;
+      --warn: #f0a500;
+      --danger: #e84545;
+      --text: #e8f4f0;
+      --muted: #7a9e8e;
+      --mono: 'Space Mono', monospace;
+      --sans: 'DM Sans', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; overflow-x: hidden; }
+
+    /* ── HEADER ── */
+    .header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.9rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(10,14,13,0.97);
+      position: sticky; top: 0; z-index: 100;
+      backdrop-filter: blur(10px);
+    }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-mark {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: var(--accent); display: flex; align-items: center; justify-content: center;
+      font-family: var(--mono); font-weight: 700; font-size: 13px; color: #0a0e0d;
+    }
+    .logo-text { font-family: var(--mono); font-size: 15px; font-weight: 700; letter-spacing: 0.06em; color: var(--accent); }
+    .logo-sub { font-size: 10px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    .aqi-badge {
+      display: flex; align-items: center; gap: 7px;
+      padding: 5px 11px; border-radius: 20px;
+      border: 1px solid var(--border); background: var(--surface);
+      font-family: var(--mono); font-size: 11px; cursor: pointer;
+    }
+    .aqi-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); animation: blink 2s infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    /* ── NAV ── */
+    .nav {
+      display: flex; gap: 3px; padding: 0.65rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .nav::-webkit-scrollbar { display: none; }
+    .nav-btn {
+      padding: 6px 13px; border-radius: 7px; border: 1px solid transparent;
+      background: transparent; color: var(--muted); font-family: var(--sans); font-size: 13px;
+      cursor: pointer; white-space: nowrap; transition: all 0.18s;
+    }
+    .nav-btn:hover { color: var(--text); border-color: var(--border); }
+    .nav-btn.active { background: var(--surface2); color: var(--accent); border-color: var(--border); }
+
+    /* ── MAIN ── */
+    .main { padding: 1.25rem; display: flex; flex-direction: column; gap: 1.25rem; max-width: 720px; margin: 0 auto; }
+
+    /* ── SECTIONS ── */
+    .section { display: none; flex-direction: column; gap: 1.25rem; }
+    .section.active { display: flex; }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 13px; padding: 1.2rem;
+    }
+    .card-title {
+      font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 1rem;
+    }
+
+    /* ── STATS GRID ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    .stat-card {
+      background: var(--surface2); border-radius: 10px; padding: 0.9rem;
+      border: 1px solid var(--border); position: relative; overflow: hidden;
+    }
+    .stat-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: var(--c, var(--accent));
+    }
+    .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+    .stat-val { font-family: var(--mono); font-size: 22px; font-weight: 700; }
+    .stat-unit { font-size: 10px; color: var(--muted); }
+    .stat-trend { font-size: 11px; margin-top: 3px; }
+    .t-ok { color: var(--accent); }
+    .t-warn { color: var(--warn); }
+    .t-bad { color: var(--danger); }
+
+    /* ── PROGRESS ── */
+    .prog-row { margin-bottom: 11px; }
+    .prog-row:last-child { margin-bottom: 0; }
+    .prog-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+    .prog-label span:first-child { color: var(--muted); }
+    .prog-label span:last-child { font-family: var(--mono); font-size: 11px; }
+    .prog-bar { height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; border: 1px solid var(--border); }
+    .prog-fill { height: 100%; border-radius: 3px; transition: width 1.2s ease; }
+
+    /* ── NUDGE ── */
+    .nudge {
+      display: flex; gap: 11px; padding: 11px; border-radius: 10px;
+      background: var(--surface2); border: 1px solid var(--border);
+      margin-bottom: 8px; align-items: flex-start; cursor: default; transition: border-color 0.2s;
+    }
+    .nudge:last-child { margin-bottom: 0; }
+    .nudge:hover { border-color: rgba(32,220,140,0.25); }
+    .nudge-icon {
+      width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 15px; margin-top: 1px;
+    }
+    .nudge-title { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+    .nudge-desc { font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .nudge-tag {
+      font-size: 10px; padding: 2px 8px; border-radius: 10px;
+      margin-left: auto; flex-shrink: 0; align-self: flex-start;
+    }
+
+    /* ── FOOD ── */
+    .scan-area {
+      border: 2px dashed var(--border); border-radius: 10px;
+      padding: 1.5rem; text-align: center; cursor: pointer; transition: all 0.2s;
+    }
+    .scan-area:hover { border-color: var(--accent); background: rgba(32,220,140,0.03); }
+    .scan-icon { font-size: 30px; margin-bottom: 6px; }
+    .scan-text { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .scan-text strong { color: var(--accent); font-weight: 500; }
+
+    .input-row { display: flex; gap: 8px; margin-top: 10px; }
+    .txt-input {
+      flex: 1; padding: 9px 12px; border-radius: 8px;
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); font-family: var(--sans); font-size: 13px; outline: none;
+      transition: border-color 0.2s;
+    }
+    .txt-input:focus { border-color: rgba(32,220,140,0.5); }
+    .txt-input::placeholder { color: var(--muted); }
+    .btn {
+      padding: 9px 16px; border-radius: 8px; border: none;
+      background: var(--accent); color: #0a0e0d; font-family: var(--sans);
+      font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: opacity 0.2s; display: flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { opacity: 0.82; }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+    .btn-ghost {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted); padding: 7px 13px; border-radius: 8px;
+      font-family: var(--sans); font-size: 12px; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-ghost:hover { border-color: rgba(32,220,140,0.4); color: var(--accent); }
+
+    .food-result {
+      background: var(--surface2); border-radius: 10px; padding: 1rem;
+      margin-top: 10px; border: 1px solid var(--border); display: none;
+    }
+    .food-result.show { display: block; }
+    .food-name { font-weight: 500; font-size: 14px; margin-bottom: 10px; }
+    .macros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+    .macro { text-align: center; padding: 8px 4px; background: var(--surface); border-radius: 8px; border: 1px solid var(--border); }
+    .macro-val { font-family: var(--mono); font-size: 17px; font-weight: 700; }
+    .macro-label { font-size: 9px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .macro.cal .macro-val { color: var(--accent); }
+    .macro.pro .macro-val { color: var(--accent2); }
+    .macro.carb .macro-val { color: var(--warn); }
+    .macro.fat .macro-val { color: #e87045; }
+    .food-advice { font-size: 12px; color: var(--muted); line-height: 1.55; padding-top: 10px; border-top: 1px solid var(--border); }
+
+    /* ── AQI ── */
+    .aqi-center { display: flex; flex-direction: column; align-items: center; padding: 0.5rem 0 1rem; }
+    .aqi-big { font-family: var(--mono); font-size: 64px; font-weight: 700; line-height: 1; }
+    .aqi-label { font-size: 12px; margin-top: 4px; letter-spacing: 0.04em; }
+    .aqi-bar-wrap { width: 100%; margin: 1rem 0 0.25rem; }
+    .aqi-bar {
+      width: 100%; height: 10px; border-radius: 5px;
+      background: linear-gradient(to right, #20dc8c 0%, #a8e620 25%, #f0a500 50%, #e84545 75%, #8b0000 100%);
+      position: relative;
+    }
+    .aqi-ptr {
+      position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%;
+      background: var(--text); border: 2px solid var(--bg);
+      transform: translate(-50%, -50%); transition: left 1s ease;
+    }
+    .aqi-scale { display: flex; justify-content: space-between; font-size: 9px; color: var(--muted); font-family: var(--mono); margin-top: 4px; }
+
+    .alert-row {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 10px 12px; border-radius: 8px; border: 1px solid;
+      margin-bottom: 8px; font-size: 12px; line-height: 1.45;
+    }
+    .alert-row:last-child { margin-bottom: 0; }
+    .a-warn { border-color: rgba(240,165,0,0.3); background: rgba(240,165,0,0.07); }
+    .a-ok   { border-color: rgba(32,220,140,0.25); background: rgba(32,220,140,0.06); }
+    .a-bad  { border-color: rgba(232,69,69,0.3); background: rgba(232,69,69,0.07); }
+    .alert-icon { flex-shrink: 0; margin-top: 1px; font-style: normal; }
+    .alert-text { color: var(--text); }
+    .alert-text strong { font-weight: 500; }
+    .a-warn .alert-icon { color: var(--warn); }
+    .a-ok .alert-icon   { color: var(--accent); }
+    .a-bad .alert-icon  { color: var(--danger); }
+
+    /* ── CALENDAR ── */
+    .cal-hdr { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; margin-bottom: 5px; }
+    .cal-hd { text-align: center; font-size: 10px; color: var(--muted); font-family: var(--mono); }
+    .cal-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; }
+    .cal-day {
+      aspect-ratio: 1; border-radius: 6px; display: flex; align-items: center;
+      justify-content: center; font-size: 11px; font-family: var(--mono);
+      border: 1px solid transparent; cursor: default;
+    }
+    .cal-day.exam  { background: rgba(232,69,69,0.18); border-color: rgba(232,69,69,0.35); color: var(--danger); }
+    .cal-day.lab   { background: rgba(0,184,217,0.13); border-color: rgba(0,184,217,0.28); color: var(--accent2); }
+    .cal-day.today { background: var(--accent); color: #0a0e0d; font-weight: 700; }
+    .cal-day.norm  { color: var(--muted); }
+    .legend { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+    .ldot { width: 8px; height: 8px; border-radius: 2px; }
+
+    /* ── SLEEP BARS ── */
+    .sleep-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
+    .sleep-row:last-child { margin-bottom: 0; }
+    .sleep-day { font-size: 10px; color: var(--muted); font-family: var(--mono); width: 26px; flex-shrink: 0; }
+    .sleep-bar-bg { flex: 1; height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; border: 1px solid var(--border); }
+    .sleep-bar-fill { height: 100%; border-radius: 4px; transition: width 1.2s ease; }
+    .sleep-hrs { font-size: 11px; font-family: var(--mono); width: 30px; flex-shrink: 0; text-align: right; }
+
+    /* ── CHAT ── */
+    .chat-win {
+      background: var(--surface2); border-radius: 10px; border: 1px solid var(--border);
+      height: 240px; overflow-y: auto; padding: 12px;
+      display: flex; flex-direction: column; gap: 8px; scroll-behavior: smooth;
+    }
+    .chat-win::-webkit-scrollbar { width: 3px; }
+    .chat-win::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    .msg { max-width: 86%; padding: 8px 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; }
+    .msg.ai {
+      background: rgba(32,220,140,0.09); border: 1px solid rgba(32,220,140,0.18);
+      border-radius: 10px 10px 10px 2px; align-self: flex-start;
+    }
+    .msg.user {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px 10px 2px 10px; align-self: flex-end;
+    }
+    .msg-sender { font-size: 9px; color: var(--muted); margin-bottom: 3px; font-family: var(--mono); letter-spacing: 0.05em; }
+    .typing-dots { display: flex; gap: 4px; align-items: center; padding: 4px 2px; }
+    .typing-dots span { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); animation: tdot 1s infinite; }
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes tdot { 0%,60%,100%{opacity:0.2} 30%{opacity:1} }
+
+    .quick-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+
+    /* ── LOADING STATE ── */
+    .loading-txt { font-size: 12px; color: var(--muted); font-family: var(--mono); display: flex; align-items: center; gap: 6px; }
+    .spin { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── MISC ── */
+    .pill { font-size: 10px; padding: 2px 8px; border-radius: 10px; display: inline-block; }
+    .section-hint { font-size: 12px; color: var(--muted); text-align: center; padding: 2rem 1rem; line-height: 1.6; }
+
+    /* ── CONFIG BANNER ── */
+    .config-banner {
+      background: rgba(240,165,0,0.08); border: 1px solid rgba(240,165,0,0.25);
+      border-radius: 10px; padding: 10px 14px;
+      font-size: 12px; color: var(--warn); line-height: 1.55;
+      display: flex; gap: 10px; align-items: flex-start;
+    }
+    .config-banner code {
+      font-family: var(--mono); font-size: 11px;
+      background: rgba(240,165,0,0.12); padding: 1px 5px; border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════ CONFIG ════════════════════════════════ -->
+<!-- STEP 1: Paste your API keys here before deploying -->
+<script>
+  const CONFIG = {
+    AQICN_TOKEN:        'YOUR_AQICN_TOKEN',       // get free at aqicn.org/data-platform/token
+    NUTRITIONIX_APP_ID: 'YOUR_NUTRITIONIX_APP_ID', // get free at nutritionix.com/business/api
+    NUTRITIONIX_KEY:    'YOUR_NUTRITIONIX_KEY',
+    CLAUDE_API_KEY:     'YOUR_CLAUDE_API_KEY',     // get at console.anthropic.com
+    AQI_CITY:           'kota',                    // city slug for AQICN
+  };
+
+  // Live state — populated by API calls
+  const STATE = {
+    aqi: null, pm25: null, nox: null,
+    calories: 1420, calorieGoal: 2100,
+    protein: 42, proteinGoal: 75,
+    sleep: 5.8,
+    steps: 3200, stepGoal: 6000,
+    water: 1.4, waterGoal: 2.5,
+    chatHistory: [],
+  };
+</script>
+
+<!-- ════════════════════════════════ HTML ════════════════════════════════ -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-mark">V+</div>
+    <div>
+      <div class="logo-text">VITALIS</div>
+      <div class="logo-sub">AI Health Companion · IIIT Kota</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="aqi-badge" onclick="showTab('air')" title="Click for details">
+      <div class="aqi-dot" id="headerAqiDot"></div>
+      <span style="color:var(--muted)">AQI</span>
+      <span id="headerAqiVal" style="font-weight:700">—</span>
+      <span style="color:var(--muted)">· Ranpur</span>
+    </div>
+  </div>
+</header>
+
+<nav class="nav">
+  <button class="nav-btn active" onclick="showTab('dashboard')">Dashboard</button>
+  <button class="nav-btn" onclick="showTab('food')">Nutrition</button>
+  <button class="nav-btn" onclick="showTab('air')">Air Quality</button>
+  <button class="nav-btn" onclick="showTab('stress')">Stress &amp; Sleep</button>
+  <button class="nav-btn" onclick="showTab('ai')">AI Companion</button>
+</nav>
+
+<main class="main">
+
+  <!-- ═══════════ DASHBOARD ═══════════ -->
+  <div class="section active" id="tab-dashboard">
+
+    <div id="configWarning" class="config-banner" style="display:none">
+      ⚙ API keys not set — app running in demo mode. Replace keys in <code>CONFIG</code> at the top of the file to enable live data.
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card" style="--c:var(--accent)">
+        <div class="stat-label">Calories today</div>
+        <div><span class="stat-val" id="dashCal">1420</span><span class="stat-unit"> / 2100</span></div>
+        <div class="stat-trend t-ok" id="dashCalTrend">67% of goal</div>
+      </div>
+      <div class="stat-card" style="--c:var(--warn)">
+        <div class="stat-label">PM2.5 exposure</div>
+        <div><span class="stat-val" id="dashPm">—</span><span class="stat-unit"> µg/m³</span></div>
+        <div class="stat-trend t-warn" id="dashPmTrend">Loading...</div>
+      </div>
+      <div class="stat-card" style="--c:var(--accent2)">
+        <div class="stat-label">Sleep last night</div>
+        <div><span class="stat-val">5.8</span><span class="stat-unit"> hrs</span></div>
+        <div class="stat-trend t-warn">Below 7hr target</div>
+      </div>
+      <div class="stat-card" style="--c:var(--danger)">
+        <div class="stat-label">Stress score</div>
+        <div><span class="stat-val">72</span><span class="stat-unit"> / 100</span></div>
+        <div class="stat-trend t-bad">Exam week</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Today's Smart Nudges</div>
+      <div class="nudge" id="nudgeAir">
+        <div class="nudge-icon" style="background:rgba(240,165,0,0.13)">⚠</div>
+        <div>
+          <div class="nudge-title">Checking air quality...</div>
+          <div class="nudge-desc" id="nudgeAirDesc">Fetching live AQI for Ranpur...</div>
+        </div>
+        <div class="nudge-tag" style="background:rgba(240,165,0,0.13);color:var(--warn)">Air</div>
+      </div>
+      <div class="nudge">
+        <div class="nudge-icon" style="background:rgba(32,220,140,0.13)">+</div>
+        <div>
+          <div class="nudge-title">Add protein to your next meal</div>
+          <div class="nudge-desc">You've had 42g so far. Target is 75g. Mess paneer + dal can close the gap.</div>
+        </div>
+        <div class="nudge-tag" style="background:rgba(32,220,140,0.13);color:var(--accent)">Food</div>
+      </div>
+      <div class="nudge">
+        <div class="nudge-icon" style="background:rgba(0,184,217,0.13)">↺</div>
+        <div>
+          <div class="nudge-title">5-min breathing before your next exam</div>
+          <div class="nudge-desc">Box breathing reduces cortisol and sharpens recall. Try it 10 min before.</div>
+        </div>
+        <div class="nudge-tag" style="background:rgba(0,184,217,0.13);color:var(--accent2)">Stress</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Wellness Summary</div>
+      <div class="prog-row">
+        <div class="prog-label"><span>Hydration</span><span>1.4 L / 2.5 L</span></div>
+        <div class="prog-bar"><div class="prog-fill" style="width:56%;background:var(--accent2)"></div></div>
+      </div>
+      <div class="prog-row">
+        <div class="prog-label"><span>Calories</span><span id="progCalLabel">1420 / 2100 kcal</span></div>
+        <div class="prog-bar"><div class="prog-fill" id="progCal" style="width:67%;background:var(--accent)"></div></div>
+      </div>
+      <div class="prog-row">
+        <div class="prog-label"><span>Activity</span><span>3200 / 6000 steps</span></div>
+        <div class="prog-bar"><div class="prog-fill" style="width:53%;background:var(--warn)"></div></div>
+      </div>
+      <div class="prog-row">
+        <div class="prog-label"><span>Sleep debt this week</span><span>3.2 hrs</span></div>
+        <div class="prog-bar"><div class="prog-fill" style="width:80%;background:var(--danger)"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ FOOD ═══════════ -->
+  <div class="section" id="tab-food">
+
+    <div class="card">
+      <div class="card-title">Log mess food — type or snap</div>
+      <div class="scan-area" id="scanArea" onclick="triggerCamera()">
+        <div class="scan-icon">📷</div>
+        <div class="scan-text">Tap to <strong>snap a photo</strong> of your plate<br>AI identifies food and estimates nutrition</div>
+      </div>
+      <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none" onchange="handlePhoto(event)" />
+      <div class="input-row">
+        <input class="txt-input" id="foodInput" placeholder="Or type: dal rice, paneer curry, poha..." onkeydown="if(event.key==='Enter')analyzeFood()" />
+        <button class="btn" id="foodBtn" onclick="analyzeFood()">Analyse</button>
+      </div>
+      <div class="food-result" id="foodResult">
+        <div class="food-name" id="foodName">—</div>
+        <div class="macros">
+          <div class="macro cal"><div class="macro-val" id="macCal">—</div><div class="macro-label">kcal</div></div>
+          <div class="macro pro"><div class="macro-val" id="macPro">—</div><div class="macro-label">protein</div></div>
+          <div class="macro carb"><div class="macro-val" id="macCarb">—</div><div class="macro-label">carbs</div></div>
+          <div class="macro fat"><div class="macro-val" id="macFat">—</div><div class="macro-label">fat</div></div>
+        </div>
+        <div class="food-advice" id="foodAdvice"></div>
+        <button class="btn" style="margin-top:10px;width:100%;justify-content:center" onclick="addToLog()">+ Add to today's log</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Estimated mess menu today</div>
+      <div id="messMenu"></div>
+      <div style="margin-top:10px;padding:9px 12px;background:rgba(32,220,140,0.05);border-radius:8px;border:1px solid rgba(32,220,140,0.12)">
+        <div style="font-size:12px;color:var(--muted);line-height:1.55">Tip — Mess food today is high in oil (~18g saturated fat). Boost fibre with a banana or cucumber from the canteen, and aim for 2.5L water.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Today's food log</div>
+      <div id="foodLog">
+        <div style="font-size:12px;color:var(--muted);text-align:center;padding:1rem 0">No food logged yet. Use the analyser above to start tracking.</div>
+      </div>
+      <div id="logTotal" style="display:none;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;font-size:12px;color:var(--muted)">
+        <span>Total</span><span id="logTotalVal" style="font-family:var(--mono);color:var(--accent)">0 kcal</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ AIR QUALITY ═══════════ -->
+  <div class="section" id="tab-air">
+
+    <div class="card">
+      <div class="card-title">Live air quality index · Ranpur industrial zone</div>
+      <div class="aqi-center">
+        <div class="aqi-big" id="aqiBig" style="color:var(--warn)">—</div>
+        <div class="aqi-label" id="aqiStatus" style="color:var(--muted)">Fetching live data...</div>
+      </div>
+      <div class="aqi-bar-wrap">
+        <div class="aqi-bar"><div class="aqi-ptr" id="aqiPtr" style="left:50%"></div></div>
+        <div class="aqi-scale"><span>Good 0</span><span>Moderate 50</span><span>Unhealthy 150</span><span>Haz 300</span></div>
+      </div>
+      <div id="aqiLoading" class="loading-txt" style="justify-content:center;margin-top:10px">
+        <span class="spin"></span> Loading live data from AQICN...
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card" style="--c:var(--warn)">
+        <div class="stat-label">PM2.5</div>
+        <div><span class="stat-val" id="aqiPm25">—</span><span class="stat-unit"> µg/m³</span></div>
+        <div class="stat-trend t-warn" id="aqiPm25Sub">WHO limit: 15 µg/m³</div>
+      </div>
+      <div class="stat-card" style="--c:var(--danger)">
+        <div class="stat-label">NOx / NO2</div>
+        <div><span class="stat-val" id="aqiNox">—</span><span class="stat-unit"> ppb</span></div>
+        <div class="stat-trend t-bad">Industrial source</div>
+      </div>
+      <div class="stat-card" style="--c:var(--accent)">
+        <div class="stat-label">Ozone O3</div>
+        <div><span class="stat-val" id="aqiO3">—</span><span class="stat-unit"> ppb</span></div>
+        <div class="stat-trend t-ok" id="aqiO3Sub">—</div>
+      </div>
+      <div class="stat-card" style="--c:var(--accent2)">
+        <div class="stat-label">Temperature</div>
+        <div><span class="stat-val" id="aqiTemp">—</span><span class="stat-unit"> °C</span></div>
+        <div class="stat-trend" id="aqiTempSub" style="color:var(--muted)">—</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Personalised protective guidance</div>
+      <div id="aqiGuidance">
+        <div style="font-size:12px;color:var(--muted);text-align:center;padding:1rem 0">Loading air quality guidance...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ STRESS & SLEEP ═══════════ -->
+  <div class="section" id="tab-stress">
+
+    <div class="card">
+      <div class="card-title">Academic calendar — April 2025</div>
+      <div class="legend">
+        <div class="legend-item"><div class="ldot" style="background:var(--danger)"></div>Exam</div>
+        <div class="legend-item"><div class="ldot" style="background:var(--accent2)"></div>Lab</div>
+        <div class="legend-item"><div class="ldot" style="background:var(--accent)"></div>Today</div>
+      </div>
+      <div class="cal-hdr">
+        <div class="cal-hd">M</div><div class="cal-hd">T</div><div class="cal-hd">W</div>
+        <div class="cal-hd">T</div><div class="cal-hd">F</div><div class="cal-hd">S</div><div class="cal-hd">S</div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Sleep this week (hrs)</div>
+      <div id="sleepBars"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Log tonight's sleep</div>
+      <div class="input-row" style="align-items:center">
+        <span style="font-size:13px;color:var(--muted);white-space:nowrap">Hours slept:</span>
+        <input class="txt-input" id="sleepInput" type="number" min="0" max="12" step="0.5" placeholder="e.g. 7.5" style="max-width:100px" />
+        <button class="btn" onclick="logSleep()">Log</button>
+      </div>
+      <div id="sleepMsg" style="font-size:12px;color:var(--muted);margin-top:8px;display:none"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Stress relief toolkit</div>
+      <div class="nudge">
+        <div class="nudge-icon" style="background:rgba(32,220,140,0.13)">◎</div>
+        <div>
+          <div class="nudge-title">Box breathing — 4-4-4-4</div>
+          <div class="nudge-desc">Inhale 4s → hold 4s → exhale 4s → hold 4s. 5 rounds reduces cortisol measurably.</div>
+        </div>
+      </div>
+      <div class="nudge">
+        <div class="nudge-icon" style="background:rgba(0,184,217,0.13)">☽</div>
+        <div>
+          <div class="nudge-title">Sleep before midnight tonight</div>
+          <div class="nudge-desc">You have labs at 9am. Under 6hrs cuts cognitive performance by ~20%. Phone off at 11:30.</div>
+        </div>
+      </div>
+      <div class="nudge">
+        <div class="nudge-icon" style="background:rgba(240,165,0,0.13)">⚡</div>
+        <div>
+          <div class="nudge-title">Pomodoro — 25 min study, 5 min walk</div>
+          <div class="nudge-desc">Micro-breaks reduce mental fatigue by up to 40% during exam prep. Walk outside only when AQI &lt; 100.</div>
+        </div>
+      </div>
+      <div class="nudge" style="margin-bottom:0">
+        <div class="nudge-icon" style="background:rgba(32,220,140,0.13)">✦</div>
+        <div>
+          <div class="nudge-title">Vitamin C after outdoor exposure</div>
+          <div class="nudge-desc">High PM2.5 depletes antioxidants. An orange or amla can help neutralise pollution damage.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ AI COMPANION ═══════════ -->
+  <div class="section" id="tab-ai">
+    <div class="card">
+      <div class="card-title">Ask Vitalis — your AI health companion</div>
+      <div class="chat-win" id="chatWin">
+        <div class="msg ai">
+          <div class="msg-sender">VITALIS AI</div>
+          Hey! I'm Vitalis, your personal health companion at IIIT Kota. I have real-time access to local air quality, your nutrition log, and your academic schedule. Ask me anything.
+        </div>
+      </div>
+      <div class="input-row" style="margin-top:10px">
+        <input class="txt-input" id="chatInput" placeholder="e.g. Is it safe to jog today?" onkeydown="if(event.key==='Enter')sendChat()" />
+        <button class="btn" id="chatBtn" onclick="sendChat()">Send</button>
+      </div>
+      <div class="quick-btns">
+        <button class="btn-ghost" onclick="quickSend('Is the air safe to go outside today?')">Air today?</button>
+        <button class="btn-ghost" onclick="quickSend('What should I eat before my exam?')">Pre-exam food?</button>
+        <button class="btn-ghost" onclick="quickSend('How can I sleep better this week?')">Sleep tips?</button>
+        <button class="btn-ghost" onclick="quickSend('Am I hitting my protein goal today?')">Protein check</button>
+        <button class="btn-ghost" onclick="quickSend('Give me a 5 minute stress relief exercise')">De-stress now</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ════════════════════════════════ SCRIPTS ════════════════════════════════ -->
+<script>
+
+// ── Tab switching ──
+function showTab(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  const map = { dashboard:0, food:1, air:2, stress:3, ai:4 };
+  document.querySelectorAll('.nav-btn')[map[id]]?.classList.add('active');
+}
+
+// ── Check if keys are set ──
+function keysSet() {
+  return CONFIG.AQICN_TOKEN !== 'YOUR_AQICN_TOKEN';
+}
+
+// ═══════════════════════════════════════════
+//  1. AIR QUALITY — AQICN API
+// ═══════════════════════════════════════════
+const AQI_LABELS = [
+  { max:50,  label:'Good',                        color:'#20dc8c' },
+  { max:100, label:'Moderate',                    color:'#a8e620' },
+  { max:150, label:'Unhealthy for Sensitive Groups', color:'#f0a500' },
+  { max:200, label:'Unhealthy',                   color:'#e84545' },
+  { max:300, label:'Very Unhealthy',              color:'#b030b0' },
+  { max:999, label:'Hazardous',                   color:'#8b0000' },
+];
+
+function getAQIInfo(aqi) {
+  return AQI_LABELS.find(l => aqi <= l.max) || AQI_LABELS[AQI_LABELS.length-1];
+}
+
+async function fetchAQI() {
+  if (!keysSet()) { renderAQIDemo(); return; }
+  try {
+    const res = await fetch(`https://api.waqi.info/feed/${CONFIG.AQI_CITY}/?token=${CONFIG.AQICN_TOKEN}`);
+    const json = await res.json();
+    if (json.status !== 'ok') throw new Error('AQI fetch failed');
+    const d = json.data;
+    const aqi   = d.aqi;
+    const pm25  = d.iaqi?.pm25?.v ?? null;
+    const nox   = d.iaqi?.no2?.v ?? null;
+    const o3    = d.iaqi?.o3?.v ?? null;
+    const temp  = d.iaqi?.t?.v ?? null;
+    STATE.aqi = aqi; STATE.pm25 = pm25; STATE.nox = nox;
+    renderAQI(aqi, pm25, nox, o3, temp);
+  } catch(e) {
+    console.warn('AQI error:', e);
+    renderAQIDemo();
+  }
+}
+
+function renderAQI(aqi, pm25, nox, o3, temp) {
+  const info = getAQIInfo(aqi);
+  const pct  = Math.min((aqi / 300) * 100, 100).toFixed(1);
+
+  // Header badge
+  document.getElementById('headerAqiVal').textContent = aqi;
+  document.getElementById('headerAqiVal').style.color  = info.color;
+  document.getElementById('headerAqiDot').style.background = info.color;
+
+  // AQI tab
+  document.getElementById('aqiBig').textContent    = aqi;
+  document.getElementById('aqiBig').style.color    = info.color;
+  document.getElementById('aqiStatus').textContent = info.label;
+  document.getElementById('aqiStatus').style.color = info.color;
+  document.getElementById('aqiPtr').style.left     = pct + '%';
+  document.getElementById('aqiLoading').style.display = 'none';
+
+  if (pm25 !== null) {
+    document.getElementById('aqiPm25').textContent = pm25.toFixed(1);
+    const mult = (pm25 / 15).toFixed(1);
+    document.getElementById('aqiPm25Sub').textContent = mult + '× WHO safe limit';
+  }
+  if (nox  !== null) document.getElementById('aqiNox').textContent  = nox.toFixed(0);
+  if (o3   !== null) { document.getElementById('aqiO3').textContent = o3.toFixed(0); document.getElementById('aqiO3Sub').textContent = o3 < 60 ? 'Within safe range' : 'Elevated'; }
+  if (temp !== null) { document.getElementById('aqiTemp').textContent = temp.toFixed(1); document.getElementById('aqiTempSub').textContent = temp > 35 ? 'Stay hydrated' : 'Normal'; }
+
+  // Dashboard stat
+  document.getElementById('dashPm').textContent = pm25 ? pm25.toFixed(0) : aqi;
+  document.getElementById('dashPmTrend').textContent = info.label;
+
+  // Nudge
+  const nudgeTitle = document.querySelector('#nudgeAir .nudge-title');
+  nudgeTitle.textContent = aqi > 150
+    ? 'Wear N95 mask — air quality critical'
+    : aqi > 100
+      ? 'Wear a mask outside today'
+      : 'Air is moderate — brief outdoor walks okay';
+  document.getElementById('nudgeAirDesc').textContent = `AQI ${aqi} (${info.label}). PM2.5 at ${pm25 ?? '—'} µg/m³ near campus.`;
+
+  // Guidance
+  renderAQIGuidance(aqi, pm25);
+}
+
+function renderAQIGuidance(aqi, pm25) {
+  const rules = [];
+  if (aqi > 150) rules.push({ cls:'a-bad',  icon:'✕', title:'Avoid all outdoor exercise', desc:'PM2.5 too high for sustained exertion. Stay indoors.' });
+  if (aqi > 100) rules.push({ cls:'a-warn', icon:'!', title:'Wear N95 mask outside', desc:'Standard surgical masks do not filter PM2.5. Use N95.' });
+  if (aqi > 100) rules.push({ cls:'a-warn', icon:'!', title:'Keep hostel windows closed', desc:'Industrial emissions peak 8–11am and 5–8pm. Ventilate during midday.' });
+  if (aqi <= 100) rules.push({ cls:'a-ok',  icon:'✓', title:'Short walks are safe', desc:'AQI is moderate. Avoid main road and gate area.' });
+  rules.push({ cls:'a-ok', icon:'✓', title:'Eat antioxidant-rich foods', desc:'Vitamin C and E help counter particulate oxidative damage.' });
+  rules.push({ cls:'a-ok', icon:'✓', title:'Hydrate more on high-pollution days', desc:'Water helps flush toxins absorbed through respiration.' });
+
+  document.getElementById('aqiGuidance').innerHTML = rules.map(r =>
+    `<div class="alert-row ${r.cls}"><i class="alert-icon">${r.icon}</i><div class="alert-text"><strong>${r.title}</strong> — ${r.desc}</div></div>`
+  ).join('');
+}
+
+function renderAQIDemo() {
+  renderAQI(142, 68, 84, 31, 33);
+  document.getElementById('aqiLoading').innerHTML = '<span style="color:var(--muted);font-size:11px">Demo mode — add AQICN token for live data</span>';
+}
+
+// ═══════════════════════════════════════════
+//  2. NUTRITION — Nutritionix API
+// ═══════════════════════════════════════════
+let foodLog = [];
+let pendingFood = null;
+
+async function analyzeFood() {
+  const query = document.getElementById('foodInput').value.trim();
+  if (!query) return;
+  const btn = document.getElementById('foodBtn');
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Analysing...';
+
+  try {
+    let food;
+    if (CONFIG.NUTRITIONIX_APP_ID !== 'YOUR_NUTRITIONIX_APP_ID') {
+      const res = await fetch('https://trackapi.nutritionix.com/v2/natural/nutrients', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-app-id': CONFIG.NUTRITIONIX_APP_ID,
+          'x-app-key': CONFIG.NUTRITIONIX_KEY,
+        },
+        body: JSON.stringify({ query }),
+      });
+      const data = await res.json();
+      if (!data.foods) throw new Error('No foods found');
+      // Sum all items if multiple
+      const totals = data.foods.reduce((acc, f) => ({
+        name: data.foods.map(x => x.food_name).join(' + '),
+        cal:  acc.cal  + (f.nf_calories || 0),
+        pro:  acc.pro  + (f.nf_protein || 0),
+        carb: acc.carb + (f.nf_total_carbohydrate || 0),
+        fat:  acc.fat  + (f.nf_total_fat || 0),
+      }), { name:'', cal:0, pro:0, carb:0, fat:0 });
+      food = totals;
+    } else {
+      // Demo fallback
+      food = demoFood(query);
+    }
+
+    pendingFood = food;
+    document.getElementById('foodName').textContent  = food.name || query;
+    document.getElementById('macCal').textContent    = Math.round(food.cal);
+    document.getElementById('macPro').textContent    = Math.round(food.pro) + 'g';
+    document.getElementById('macCarb').textContent   = Math.round(food.carb) + 'g';
+    document.getElementById('macFat').textContent    = Math.round(food.fat) + 'g';
+    document.getElementById('foodAdvice').textContent = getFoodAdvice(food);
+    document.getElementById('foodResult').classList.add('show');
+
+  } catch(e) {
+    console.warn('Nutritionix error:', e);
+    const food = demoFood(query);
+    pendingFood = food;
+    document.getElementById('foodName').textContent  = food.name;
+    document.getElementById('macCal').textContent    = food.cal;
+    document.getElementById('macPro').textContent    = food.pro + 'g';
+    document.getElementById('macCarb').textContent   = food.carb + 'g';
+    document.getElementById('macFat').textContent    = food.fat + 'g';
+    document.getElementById('foodAdvice').textContent = getFoodAdvice(food);
+    document.getElementById('foodResult').classList.add('show');
+  }
+  btn.disabled = false; btn.textContent = 'Analyse';
+}
+
+function demoFood(query) {
+  const q = query.toLowerCase();
+  const db = {
+    'dal rice':      { name:'Dal Chawal', cal:480, pro:16, carb:82, fat:8 },
+    'paneer':        { name:'Paneer Curry', cal:340, pro:18, carb:12, fat:24 },
+    'poha':          { name:'Poha', cal:250, pro:5, carb:48, fat:6 },
+    'roti':          { name:'Roti (2)', cal:210, pro:6, carb:40, fat:4 },
+    'aloo':          { name:'Aloo Sabzi', cal:180, pro:3, carb:32, fat:5 },
+    'rajma':         { name:'Rajma', cal:350, pro:20, carb:52, fat:6 },
+    'chole':         { name:'Chole', cal:360, pro:19, carb:55, fat:7 },
+    'khichdi':       { name:'Khichdi', cal:310, pro:12, carb:56, fat:5 },
+    'sambar':        { name:'Sambar Rice', cal:420, pro:14, carb:72, fat:7 },
+  };
+  for (const k in db) { if (q.includes(k)) return db[k]; }
+  return { name: query, cal:450, pro:14, carb:62, fat:12 };
+}
+
+function getFoodAdvice(food) {
+  const advices = [];
+  if (food.pro < 10) advices.push('Low protein — pair with dahi or eggs if available.');
+  if (food.fat > 20) advices.push('High fat content — likely heavy oil in the mess preparation today.');
+  if (food.carb > 70) advices.push('High carbs — good for energy before a long lecture or lab.');
+  if (food.cal > 600) advices.push('Calorie-dense meal — consider a lighter dinner tonight.');
+  if (advices.length === 0) advices.push('Balanced meal for student nutrition. Keep hydrated!');
+  return advices.join(' ');
+}
+
+function addToLog() {
+  if (!pendingFood) return;
+  foodLog.push(pendingFood);
+  const totalCal = foodLog.reduce((s,f) => s + f.cal, 0);
+  STATE.calories = totalCal;
+  updateFoodLogUI(totalCal);
+  document.getElementById('foodInput').value = '';
+  document.getElementById('foodResult').classList.remove('show');
+  pendingFood = null;
+}
+
+function updateFoodLogUI(totalCal) {
+  const logEl = document.getElementById('foodLog');
+  if (foodLog.length === 0) {
+    logEl.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:1rem 0">No food logged yet.</div>';
+    document.getElementById('logTotal').style.display = 'none';
+    return;
+  }
+  logEl.innerHTML = foodLog.map((f,i) =>
+    `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px">
+      <span>${f.name}</span>
+      <span style="font-family:var(--mono);font-size:11px;color:var(--accent)">${Math.round(f.cal)} kcal</span>
+    </div>`
+  ).join('');
+  document.getElementById('logTotal').style.display = 'flex';
+  document.getElementById('logTotalVal').textContent = Math.round(totalCal) + ' kcal';
+
+  // Update dashboard
+  document.getElementById('dashCal').textContent = Math.round(totalCal);
+  const pct = Math.round((totalCal / STATE.calorieGoal) * 100);
+  document.getElementById('dashCalTrend').textContent = pct + '% of goal';
+  document.getElementById('progCal').style.width = Math.min(pct, 100) + '%';
+  document.getElementById('progCalLabel').textContent = `${Math.round(totalCal)} / ${STATE.calorieGoal} kcal`;
+}
+
+function triggerCamera() { document.getElementById('cameraInput').click(); }
+
+async function handlePhoto(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  document.getElementById('scanArea').innerHTML = `<div class="loading-txt" style="justify-content:center"><span class="spin"></span> Analysing photo with AI...</div>`;
+  // For demo, we'll just trigger a text-based analysis
+  setTimeout(() => {
+    document.getElementById('scanArea').innerHTML = `<div class="scan-icon">📷</div><div class="scan-text">Tap to <strong>snap a photo</strong> of your plate<br>AI identifies food and estimates nutrition</div>`;
+    document.getElementById('foodInput').value = 'dal rice roti sabzi';
+    analyzeFood();
+  }, 1500);
+}
+
+// ── Mess menu render ──
+function renderMessMenu() {
+  const items = [
+    { meal:'Breakfast', food:'Poha + Chai', cal:320 },
+    { meal:'Lunch',     food:'Dal + Rice + Sabzi + Roti', cal:540 },
+    { meal:'Snack',     food:'Biscuits / Canteen', cal:160 },
+    { meal:'Dinner',    food:'Paneer + Roti + Dal', cal:620 },
+  ];
+  document.getElementById('messMenu').innerHTML = items.map(it =>
+    `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 11px;background:var(--surface2);border-radius:8px;border:1px solid var(--border);margin-bottom:7px">
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:1px">${it.meal}</div>
+        <div style="font-size:13px">${it.food}</div>
+      </div>
+      <span style="font-family:var(--mono);font-size:12px;color:var(--accent);flex-shrink:0;margin-left:10px">~${it.cal} kcal</span>
+    </div>`
+  ).join('');
+}
+
+// ═══════════════════════════════════════════
+//  3. AI COMPANION — Claude API
+// ═══════════════════════════════════════════
+async function sendChat() {
+  const input  = document.getElementById('chatInput');
+  const msgTxt = input.value.trim();
+  if (!msgTxt) return;
+
+  addChatMsg(msgTxt, 'user');
+  input.value = '';
+  document.getElementById('chatBtn').disabled = true;
+  showTyping();
+
+  STATE.chatHistory.push({ role:'user', content: msgTxt });
+
+  const systemPrompt = `You are Vitalis, a friendly AI health companion built for students at IIIT Kota, Rajasthan.
+
+Current real-time context:
+- Location: Ranpur industrial zone, IIIT Kota campus
+- Current AQI: ${STATE.aqi ?? 142} (${STATE.aqi ? getAQIInfo(STATE.aqi).label : 'Unhealthy for Sensitive Groups'})
+- PM2.5: ${STATE.pm25 ?? 68} µg/m³ (WHO safe limit: 15 µg/m³)
+- Student's calories today: ${STATE.calories} / ${STATE.calorieGoal} kcal
+- Protein today: ${STATE.protein}g / ${STATE.proteinGoal}g
+- Sleep last night: ${STATE.sleep} hours
+- Today is exam/lab week — high academic stress
+
+Rules:
+- Keep replies concise: 2–4 sentences max
+- Be specific to IIIT Kota context — mention mess food names, campus areas, and local pollution
+- Give actionable advice, not vague platitudes
+- If asked about exercise, check the AQI before recommending outdoor activity
+- Respond in a warm, peer-like tone — not clinical`;
+
+  try {
+    if (CONFIG.CLAUDE_API_KEY !== 'YOUR_CLAUDE_API_KEY') {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': CONFIG.CLAUDE_API_KEY,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true',
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 300,
+          system: systemPrompt,
+          messages: STATE.chatHistory.slice(-10), // keep last 10 turns for context
+        }),
+      });
+      const data = await res.json();
+      hideTyping();
+      const reply = data.content?.[0]?.text ?? 'Sorry, something went wrong. Try again!';
+      STATE.chatHistory.push({ role:'assistant', content: reply });
+      addChatMsg(reply, 'ai');
+    } else {
+      hideTyping();
+      addChatMsg(getDemoReply(msgTxt), 'ai');
+    }
+  } catch(e) {
+    hideTyping();
+    addChatMsg(getDemoReply(msgTxt), 'ai');
+  }
+  document.getElementById('chatBtn').disabled = false;
+}
+
+function quickSend(text) {
+  document.getElementById('chatInput').value = text;
+  sendChat();
+}
+
+function getDemoReply(msg) {
+  const m = msg.toLowerCase();
+  if (m.includes('air') || m.includes('jog') || m.includes('outside') || m.includes('walk'))
+    return `AQI is currently ${STATE.aqi ?? 142} — that's in the Unhealthy range. I'd skip outdoor jogging today. If you must go out, wear an N95 and avoid the hours between 8–11am when factory emissions are highest.`;
+  if (m.includes('exam') || m.includes('food') || m.includes('eat'))
+    return `Before an exam, go for slow-release carbs — dal + roti is actually ideal. Avoid the heavy oily sabzi (post-lunch crash is real). Have a banana 30 min before: potassium helps nerve signalling and focus.`;
+  if (m.includes('sleep'))
+    return `To sleep better this week: hard stop at 11:30pm, phone face-down. The mess chai after 6pm is likely delaying your melatonin — switch to warm water or jeera water. Even 15 extra mins of sleep improves recall.`;
+  if (m.includes('protein'))
+    return `You're at ${STATE.protein}g protein today, target is ${STATE.proteinGoal}g. Dinner with paneer + dal can add ~22g more. A small bowl of dahi before bed is an easy bonus 6g.`;
+  if (m.includes('stress') || m.includes('anxious') || m.includes('relief') || m.includes('de-stress'))
+    return `Try box breathing right now: inhale for 4 counts, hold 4, exhale 4, hold 4. Repeat 5 times. It takes 2 minutes and measurably lowers cortisol. If you have 5 more minutes, lie down and tense + release each muscle group from toes up.`;
+  return `I'm Vitalis — your health companion at IIIT Kota. I can advise on mess nutrition, local air quality (AQI: ${STATE.aqi ?? '—'}), sleep, and exam stress. What's on your mind?`;
+}
+
+function addChatMsg(text, role) {
+  const win = document.getElementById('chatWin');
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  if (role === 'ai') div.innerHTML = '<div class="msg-sender">VITALIS AI</div>' + text;
+  else div.textContent = text;
+  win.appendChild(div);
+  win.scrollTop = win.scrollHeight;
+}
+
+function showTyping() {
+  const win = document.getElementById('chatWin');
+  win.insertAdjacentHTML('beforeend', '<div class="msg ai" id="typingMsg"><div class="msg-sender">VITALIS AI</div><div class="typing-dots"><span></span><span></span><span></span></div></div>');
+  win.scrollTop = win.scrollHeight;
+}
+function hideTyping() {
+  document.getElementById('typingMsg')?.remove();
+}
+
+// ═══════════════════════════════════════════
+//  CALENDAR & SLEEP
+// ═══════════════════════════════════════════
+function buildCalendar() {
+  // Key dates for April
+  const types = { 3:'norm',4:'lab',7:'norm',8:'exam',9:'exam',11:'today',14:'norm',15:'lab',17:'norm',18:'exam',21:'lab',22:'norm',25:'lab',28:'exam',29:'exam',30:'norm' };
+  const grid = document.getElementById('calGrid');
+  // April 1 2025 is a Tuesday → offset 1
+  for (let pad = 0; pad < 1; pad++) {
+    const e = document.createElement('div'); grid.appendChild(e);
+  }
+  for (let i = 1; i <= 30; i++) {
+    const d = document.createElement('div');
+    d.className = 'cal-day ' + (types[i] || 'norm');
+    d.textContent = i;
+    grid.appendChild(d);
+  }
+}
+
+let sleepData = [7.2, 6.8, 5.5, 5.0, 4.5, 8.0, 5.8];
+const sleepDays = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+
+function buildSleep() {
+  document.getElementById('sleepBars').innerHTML = sleepData.map((h,i) => {
+    const pct = Math.round((h / 9) * 100);
+    const col = h >= 7 ? 'var(--accent)' : h >= 6 ? 'var(--warn)' : 'var(--danger)';
+    return `<div class="sleep-row">
+      <span class="sleep-day">${sleepDays[i]}</span>
+      <div class="sleep-bar-bg"><div class="sleep-bar-fill" style="width:${pct}%;background:${col}"></div></div>
+      <span class="sleep-hrs" style="color:${col}">${h}h</span>
+    </div>`;
+  }).join('');
+}
+
+function logSleep() {
+  const val = parseFloat(document.getElementById('sleepInput').value);
+  if (isNaN(val) || val < 0 || val > 16) return;
+  sleepData[6] = val;
+  STATE.sleep = val;
+  buildSleep();
+  const msg = document.getElementById('sleepMsg');
+  msg.style.display = 'block';
+  msg.style.color = val >= 7 ? 'var(--accent)' : val >= 6 ? 'var(--warn)' : 'var(--danger)';
+  msg.textContent = val >= 7 ? `Great! ${val}h is solid sleep. Your recall and mood will thank you.`
+    : val >= 6 ? `${val}h is below the 7hr target. Try to sleep 30min earlier tonight.`
+    : `Only ${val}h — that's sleep-deprived territory. Prioritise rest even over an extra revision hour.`;
+}
+
+// ═══════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════
+window.addEventListener('DOMContentLoaded', () => {
+  // Show config warning if no keys set
+  if (!keysSet()) document.getElementById('configWarning').style.display = 'flex';
+
+  buildCalendar();
+  buildSleep();
+  renderMessMenu();
+  fetchAQI();
+});
+
+</script>
+</body>
+</html>
